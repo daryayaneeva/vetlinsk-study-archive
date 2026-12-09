@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Архив учебных проектов — ВПИ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #17283e;
+      background: #edf1f5;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+    header {
+      background: #183251;
+      color: #fff;
+      padding: 1.15rem max(1rem, calc((100% - 65rem) / 2));
+      font-weight: 650;
+    }
+    main { padding: clamp(2.5rem, 9vh, 6rem) 1rem 3rem; }
+    section { max-width: 46rem; margin: auto; }
+    .panel {
+      padding: clamp(1.25rem, 4vw, 2rem);
+      border: 1px solid #cbd4df;
+      border-top: 3px solid #315780;
+      border-radius: .35rem;
+      background: #fff;
+    }
+    #login { max-width: 28rem; }
+    h1 { margin: 0 0 .45rem; font-size: clamp(1.6rem, 4vw, 2rem); line-height: 1.2; }
+    h2 { margin: 0 0 .35rem; font-size: 1.3rem; }
+    p { margin: 0; }
+    .muted { color: #465970; }
+    form { margin-top: 1.45rem; }
+    label { display: block; margin: 0 0 .35rem; font-size: .925rem; font-weight: 650; }
+    input, button {
+      min-height: 2.75rem;
+      padding: .55rem .8rem;
+      border-radius: .3rem;
+      font: inherit;
+    }
+    input { width: 100%; color: inherit; background: #fff; border: 1px solid #8494a9; }
+    #login input { margin-bottom: 1rem; }
+    button {
+      border: 1px solid #254d77;
+      background: #254d77;
+      color: #fff;
+      font-weight: 640;
+      cursor: pointer;
+    }
+    button:hover { background: #183a5f; }
+    :focus-visible { outline: 2px solid #2767ad; outline-offset: 3px; }
+    #login button { width: 100%; }
+    .error { color: #9c252d; font-size: .925rem; margin-top: .75rem; }
+    .error:empty, #search-status:empty { display: block; height: 0; margin: 0; }
+    .account {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .45rem 1rem;
+      margin: 0 0 1rem;
+    }
+    .account button { background: transparent; color: #254d77; }
+    .account button:hover { background: #e2ebf5; }
+    .search-controls { display: flex; flex-wrap: wrap; gap: .65rem; }
+    .search-controls input { flex: 1 1 15rem; }
+    #search-status { margin-top: 1rem; }
+    #record { margin-top: 1rem; }
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: .8rem 1rem;
+      margin: 1rem 0;
+    }
+    dt { color: #465970; font-variant-numeric: tabular-nums; }
+    dd { margin: 0; }
+    .record-note {
+      border-top: 1px solid #cbd4df;
+      padding-top: 1rem;
+    }
+    @media (max-width: 28rem) {
+      .search-controls button { width: 100%; }
+      dl { grid-template-columns: 1fr; gap: .15rem; }
+      dd + dt { margin-top: .65rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>Ветлинский политехнический институт</header>
+  <main>
+    <section class="panel" id="login" aria-labelledby="login-title">
+      <h1 id="login-title">Архив учебных проектов</h1>
+      <p class="muted">Вход под учётной записью ВПИ</p>
+      <form id="login-form" method="post">
+        <label for="username">Логин</label>
+        <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Войти</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="archive" aria-labelledby="archive-title" hidden>
+      <div class="account">
+        <span>Каролина Векшина</span>
+        <button type="button" id="logout">Выйти</button>
+      </div>
+      <div class="panel">
+        <h1 id="archive-title">Архив учебных проектов</h1>
+        <form id="search-form">
+          <label for="query">Название проекта</label>
+          <div class="search-controls">
+            <input id="query" type="search" autocapitalize="none" autocomplete="off" required>
+            <button type="submit">Найти</button>
+          </div>
+        </form>
+        <p id="search-status" class="muted" role="status"></p>
+      </div>
+      <div id="result"></div>
+    </section>
+  </main>
+
+  <template id="project">
+    <article id="record" class="panel" aria-labelledby="project-title" tabindex="-1">
+      <h2 id="project-title"></h2>
+      <dl>
+        <dt>Автор</dt>
+        <dd class="author"></dd>
+      </dl>
+      <p class="muted">Учебная лаборатория · история проекта</p>
+      <dl class="version-history"></dl>
+      <p class="record-note"><strong></strong><span></span></p>
+    </article>
+  </template>
+
+  <script>
+    const login = document.querySelector('#login');
+    const archive = document.querySelector('#archive');
+    const loginForm = document.querySelector('#login-form');
+    const user = document.querySelector('#username');
+    const password = document.querySelector('#password');
+    const error = document.querySelector('#login-error');
+    const searchForm = document.querySelector('#search-form');
+    const query = document.querySelector('#query');
+    const status = document.querySelector('#search-status');
+    const result = document.querySelector('#result');
+    const projectTemplate = document.querySelector('#project');
+    const archiveBundle = {
+      iterations: 300000,
+      salt: 'P4EL7CCqjfAe/qZ7zmz8VA==',
+      nonce: 'njqXHlTvUfBBBYHG',
+      payload: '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'
+    };
+    let projects = [];
+
+    const decodeBytes = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
+
+    async function decryptArchive(username, secret) {
+      const phrase = new TextEncoder().encode(username + '\n' + secret);
+      const material = await crypto.subtle.importKey('raw', phrase, 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({
+        name: 'PBKDF2',
+        salt: decodeBytes(archiveBundle.salt),
+        iterations: archiveBundle.iterations,
+        hash: 'SHA-256'
+      }, material, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({
+        name: 'AES-GCM', iv: decodeBytes(archiveBundle.nonce)
+      }, key, decodeBytes(archiveBundle.payload));
+      return JSON.parse(new TextDecoder().decode(plain));
+    }
+
+    const loginButton = loginForm.querySelector('button[type="submit"]');
+    loginForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (loginButton.disabled) return;
+      loginButton.disabled = true;
+      error.textContent = '';
+      try {
+        projects = await decryptArchive(user.value.trim().toLowerCase(), password.value.trim());
+        loginForm.reset();
+        login.hidden = true;
+        archive.hidden = false;
+        query.focus();
+      } catch {
+        error.textContent = 'Неверный логин или пароль.';
+        password.focus();
+        password.select();
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+
+    const normalize = value => value.toLowerCase().replaceAll('ё', 'е')
+      .replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').trim();
+
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      if (archive.hidden) return;
+      const title = normalize(query.value);
+      const found = projects.find(project => normalize(project.title) === title ||
+        (project.alias && normalize(project.alias) === title));
+      result.replaceChildren();
+      status.textContent = found ? '' : 'Проект с таким названием не найден.';
+      if (found) {
+        const card = projectTemplate.content.firstElementChild.cloneNode(true);
+        card.querySelector('#project-title').textContent = found.title;
+        card.querySelector('.author').textContent = found.author;
+        const history = card.querySelector('.version-history');
+        for (const [date, text] of found.history) {
+          const term = document.createElement('dt');
+          const entry = document.createElement('dd');
+          term.textContent = date;
+          entry.textContent = text;
+          history.append(term, entry);
+        }
+        card.querySelector('.record-note strong').textContent = found.note.label;
+        card.querySelector('.record-note span').textContent = ' ' + found.note.text;
+        result.append(card);
+        card.focus();
+      }
+    });
+
+    document.querySelector('#logout').addEventListener('click', () => {
+      projects = [];
+      searchForm.reset();
+      result.replaceChildren();
+      status.textContent = '';
+      archive.hidden = true;
+      login.hidden = false;
+      user.focus();
+    });
+  </script>
+</body>
+</html>
